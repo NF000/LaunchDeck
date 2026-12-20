@@ -1,0 +1,38 @@
+# 依赖与编译产物
+node_modules/
+dist/
+release/
+
+# 个人配置与运行态（含本地路径，不入库；分发时由用户自己生成）
+projects.json
+window-state.json
+logs/
+backups/
+
+# 开发过程文档（含内部调试痕迹）
+代码审计报告.md
+
+# 图标开发中间产物（只保留 icon.ico 用于打包、gen_shortcut_com.py 用于快捷方式）
+build/icon-compare.html
+build/icon-original.png
+build/icon-preview.png
+build/launcher-icon.png
+__pycache__/
+*.pyc
+*.miora
+
+# 临时验证环境
+.verify-profile/
+.audit-profile/
+.audit2-profile/
+.regression-profile/
+.audit-*.js
+.audit2-*.js
+.regression-*.js
+
+# 系统 / 编辑器
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/

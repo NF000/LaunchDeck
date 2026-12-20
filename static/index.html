@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- 严格 CSP：本地 file:// 页面只允许自身脚本/样式，禁 inline 脚本、eval、外链。
+       防御纵深——即便将来某个 innerHTML 拼串漏了转义，注入的脚本也执行不了。
+       renderer.js / style.css 都在 file:// 同源下，'self' 可覆盖。 -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>LaunchDeck</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">LD</span>
+      <span class="brand-name">LaunchDeck</span>
+    </div>
+    <div class="topbar-actions">
+      <span class="stat" id="statLine">正在读取项目列表…</span>
+      <button class="btn btn-ghost" id="btnBackup" title="备份配置到文件">备份</button>
+      <button class="btn btn-ghost" id="btnRestore" title="从文件恢复配置">恢复</button>
+      <button class="btn btn-ghost" id="btnScan">扫描文件夹</button>
+      <button class="btn btn-primary" id="btnAdd">+ 添加项目</button>
+      <button class="btn btn-ghost" id="btnQuit" title="退出程序">退出</button>
+    </div>
+  </header>
+
+  <main class="content">
+    <div class="toolbar">
+      <input type="text" id="search" class="search" placeholder="搜索项目名 / 路径 / 技术…">
+      <label class="filter-toggle">
+        <input type="checkbox" id="onlyRunning"> 仅看运行中
+      </label>
+    </div>
+
+    <div id="projectGrid" class="grid"></div>
+
+    <div id="emptyState" class="empty hidden">
+      <div id="emptyIcon" class="empty-icon">📁</div>
+      <h2 id="emptyTitle">还没有项目</h2>
+      <p id="emptyDesc">点右上角「+ 添加项目」，把你的项目文件夹纳进来。</p>
+    </div>
+  </main>
+
+  <!-- 项目编辑抽屉 -->
+  <div id="drawerMask" class="mask hidden"></div>
+  <aside id="drawer" class="drawer hidden">
+    <div class="drawer-head">
+      <h2 id="drawerTitle">添加项目</h2>
+      <button class="btn btn-ghost" id="btnCloseDrawer">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div class="field">
+        <label>项目名称 <span class="req">*</span></label>
+        <input type="text" id="fName" placeholder="例如：openrouter-free-chat">
+      </div>
+      <div class="field">
+        <label>项目文件夹 <span class="req">*</span></label>
+        <div class="input-row">
+          <input type="text" id="fPath" placeholder="D:\project\web-project\xxx">
+          <button class="btn btn-ghost" id="btnPickFolder">选择…</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>开发端口 <span class="hint">可选，用于浏览器快捷打开</span></label>
+        <input type="number" id="fPort" placeholder="例如：46783">
+      </div>
+      <div class="field">
+        <label>探测到的 Python 环境</label>
+        <div id="envBadge" class="env-badge">选择文件夹后自动探测</div>
+        <button class="btn btn-ghost btn-sm" id="btnRedetect">重新探测</button>
+      </div>
+      <div class="field">
+        <label>自定义环境变量 <span class="hint">可选，一行一个 KEY=VALUE</span></label>
+        <textarea id="fEnvVars" class="env-vars" rows="3" placeholder="OPENAI_API_KEY=sk-xxx&#10;NODE_ENV=development"></textarea>
+      </div>
+
+      <div class="section-title">启动动作 <span class="hint">按顺序执行，可组合</span></div>
+      <div id="actionList" class="action-list"></div>
+      <div class="action-add">
+        <button class="btn btn-ghost btn-sm" data-kind="command">+ 运行命令</button>
+        <button class="btn btn-ghost btn-sm" data-kind="url">+ 打开网页</button>
+        <button class="btn btn-ghost btn-sm" data-kind="folder">+ 打开文件夹</button>
+      </div>
+
+      <div class="field checkbox-field">
+        <label><input type="checkbox" id="fFavorite"> 收藏（显示在列表前面）</label>
+      </div>
+    </div>
+    <div class="drawer-foot">
+      <button class="btn btn-ghost" id="btnDelete" hidden>删除项目</button>
+      <div class="spacer"></div>
+      <button class="btn btn-ghost" id="btnCancel">取消</button>
+      <button class="btn btn-primary" id="btnSave">保存</button>
+    </div>
+  </aside>
+
+  <!-- 日志面板 -->
+  <div id="logPanel" class="log-panel hidden">
+    <div class="log-head">
+      <span>日志 · <span id="logProjectName"></span></span>
+      <div>
+        <button class="btn btn-ghost btn-sm" id="btnCopyLog" title="复制当前日志到剪贴板">复制</button>
+        <button class="btn btn-ghost btn-sm" id="btnLogHistory" title="查看历史落盘日志">历史</button>
+        <button class="btn btn-ghost btn-sm" id="btnExportLog" title="导出全部日志到文件">导出</button>
+        <button class="btn btn-ghost btn-sm" id="btnOpenLogDir" title="打开日志文件夹">目录</button>
+        <button class="btn btn-ghost btn-sm" id="btnClearLog">清屏</button>
+        <button class="btn btn-ghost btn-sm" id="btnCloseLog">关闭</button>
+      </div>
+    </div>
+    <div class="log-tools">
+      <input type="text" id="logSearch" class="log-search" placeholder="搜索日志关键词… 支持过滤，回车跳到下一条">
+      <span class="log-match-count" id="logMatchCount"></span>
+      <button class="btn btn-ghost btn-sm" id="btnLogPrev" title="上一条匹配">↑</button>
+      <button class="btn btn-ghost btn-sm" id="btnLogNext" title="下一条匹配">↓</button>
+    </div>
+    <div id="logHistoryBar" class="log-history-bar hidden"></div>
+    <pre id="logContent" class="log-content"></pre>
+  </div>
+
+  <!-- 扫描文件夹弹窗 -->
+  <div id="scanModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>扫描文件夹 · 批量导入项目</h2>
+        <button class="btn btn-ghost" id="btnCloseScan">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label>扫描来源 <span class="hint">可添加多个文件夹；也可把文件夹直接拖进窗口</span></label>
+          <div id="scanRootList" class="scan-root-list"></div>
+          <div class="input-row">
+            <input type="text" id="scanRoot" placeholder="例如：D:\project">
+            <button class="btn btn-ghost" id="btnPickScanRoot">选择…</button>
+            <button class="btn btn-ghost" id="btnAddScanRoot">添加</button>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="btnDoScan">开始扫描</button>
+        <div id="scanResult" class="scan-result"></div>
+      </div>
+      <div class="modal-foot">
+        <span id="scanCount" class="hint"></span>
+        <div class="spacer"></div>
+        <button class="btn btn-ghost" id="btnCancelScan">取消</button>
+        <button class="btn btn-primary" id="btnImportSelected" disabled>导入选中项</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 拖拽文件夹时的全屏提示 -->
+  <div id="dropOverlay" class="drop-overlay hidden">
+    <div class="drop-overlay-card">
+      <div class="drop-icon">📂</div>
+      <h2>松开以批量扫描导入</h2>
+      <p>可拖入项目文件夹，或包含多个项目的父目录</p>
+    </div>
+  </div>
+
+  <div id="toastBox" class="toast-box"></div>
+
+  <script src="../dist/renderer.js"></script>
+</body>
+</html>

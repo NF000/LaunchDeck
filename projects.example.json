@@ -1,0 +1,84 @@
+[
+  {
+    "id": "web-demo",
+    "name": "我的 Web 项目",
+    "path": "C:\\work\\my-web-app",
+    "actions": [
+      {
+        "id": "web-demo-run",
+        "kind": "command",
+        "label": "启动开发服务器",
+        "command": "npm run dev",
+        "workDir": ".",
+        "useDetectedEnv": false,
+        "delayMs": 0
+      },
+      {
+        "id": "web-demo-url",
+        "kind": "url",
+        "label": "打开页面",
+        "url": "http://localhost:3000",
+        "waitForPort": 3000,
+        "delayMs": 0
+      }
+    ],
+    "env": {
+      "type": "none",
+      "pythonPath": "",
+      "scriptsDir": "",
+      "label": "未探测到 Python 环境"
+    },
+    "port": 3000,
+    "favorite": true,
+    "envVars": []
+  },
+  {
+    "id": "python-demo",
+    "name": "Python 脚本示例",
+    "path": "C:\\work\\my-python-tool",
+    "actions": [
+      {
+        "id": "python-demo-run",
+        "kind": "command",
+        "label": "运行脚本",
+        "command": "python main.py",
+        "useDetectedEnv": true,
+        "delayMs": 0
+      }
+    ],
+    "env": {
+      "type": "venv",
+      "pythonPath": "",
+      "scriptsDir": "",
+      "label": ".venv"
+    },
+    "envVars": [
+      { "key": "PYTHONUNBUFFERED", "value": "1" }
+    ],
+    "favorite": false
+  },
+  {
+    "id": "exe-demo",
+    "name": "绿色版 exe 示例",
+    "path": "C:\\work\\my-portable-app",
+    "actions": [
+      {
+        "id": "exe-demo-run",
+        "kind": "command",
+        "label": "启动程序",
+        "command": "MyApp.exe",
+        "workDir": "dist",
+        "useDetectedEnv": false,
+        "delayMs": 0
+      }
+    ],
+    "env": {
+      "type": "none",
+      "pythonPath": "",
+      "scriptsDir": "",
+      "label": "未探测到 Python 环境"
+    },
+    "envVars": [],
+    "favorite": false
+  }
+]

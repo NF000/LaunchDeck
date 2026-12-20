@@ -1,0 +1,36 @@
+{
+  "name": "project-launcher",
+  "version": "0.1.0",
+  "private": true,
+  "description": "本地项目集中管理与一键启动器",
+  "main": "dist/main/index.js",
+  "scripts": {
+    "build": "tsc && tsc -p tsconfig.renderer.json",
+    "watch": "tsc --watch",
+    "start": "npm run build && electron .",
+    "dev": "npm run build && electron .",
+    "test": "npm run build && node --test tests/*.test.js",
+    "package": "npm run build && electron-builder --win --dir"
+  },
+  "build": {
+    "appId": "com.feige.launchdeck",
+    "productName": "LaunchDeck",
+    "directories": { "output": "release" },
+    "files": [
+      "dist/**/*",
+      "static/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "dir",
+      "icon": "build/icon.ico"
+    },
+    "asar": true
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "typescript": "^5.9.3",
+    "@types/node": "^22.10.0",
+    "electron-builder": "^25.1.8"
+  }
+}
