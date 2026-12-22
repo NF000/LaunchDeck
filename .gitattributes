@@ -1,0 +1,6 @@
+# Windows 批处理脚本必须用 CRLF，否则 cmd.exe 解析多行块会失败
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# 其它文件交给 git 自动处理（core.autocrlf）
+* text=auto
